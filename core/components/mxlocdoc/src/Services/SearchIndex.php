@@ -224,7 +224,7 @@ class SearchIndex
 
     protected function plainText($content)
     {
-        $content = preg_replace('/^---\R.*?\R---\R/s', '', ltrim((string)$content), 1);
+        $content = preg_replace('/(*BSR_ANYCRLF)^---\R.*?\R---\R/s', '', ltrim((string)$content), 1);
         $content = preg_replace('/```.*?```/s', ' ', $content);
         $content = preg_replace('/`([^`]*)`/', '$1', $content);
         $content = preg_replace('/!\[([^\]]*)\]\([^)]+\)/', '$1', $content);

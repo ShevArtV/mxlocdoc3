@@ -152,12 +152,19 @@ class DocumentRepository
             return array();
         }
 
-        if (!preg_match('/^---\\R(.*?)\\R---\\R/s', $content, $matches)) {
+        /*
+         * (*BSR_ANYCRLF) — переводом строки считаем только CR, LF и CRLF.
+         * Без него PCRE в 8-битном режиме принимает за перевод строки и байт 0x85
+         * (NEL), а это второй байт кириллической «х» в UTF-8 (D1 85): заголовок
+         * «Механики сайта» разрывался прямо внутри буквы, title приходил битым,
+         * json_encode на невалидном UTF-8 возвращал false — и ответ уходил пустым.
+         */
+        if (!preg_match('/(*BSR_ANYCRLF)^---\\R(.*?)\\R---\\R/s', $content, $matches)) {
             return array();
         }
 
         $data = array();
-        foreach (preg_split('/\\R/', trim($matches[1])) as $line) {
+        foreach (preg_split('/(*BSR_ANYCRLF)\\R/', trim($matches[1])) as $line) {
             if (strpos($line, ':') === false) {
                 continue;
             }
