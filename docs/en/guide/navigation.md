@@ -46,7 +46,12 @@ Top level: `title` is the heading of the whole menu, `items` is the array of ent
   language subroot when languages are enabled). An entry with a `path` is a clickable
   page. A folder's `README.md` is commonly used as its section index.
 - **`items`** — nested entries. This builds a tree of any depth.
-- **`hidden`** — `true` to hide the entry (and its whole branch) from the menu.
+- **`hidden`** — `true` to hide the entry (and its whole branch) from the menu. The
+  document itself stays in search and opens by a link; to close the document, set
+  `hidden: true` in its front matter.
+
+An entry with a wrong path does not break the menu: it is skipped, its nested entries
+stay, and a warning with the file name appears above the menu.
 
 ### Section or page
 
@@ -72,7 +77,8 @@ hidden: false
 
 - `title` — the label when it is not set in the manifest;
 - `order` — used for sorting in fallback mode (no manifest);
-- `hidden: true` — hides the document from both the manifest menu and the fallback.
+- `hidden: true` — removes the document from the menu and search and closes it for direct
+  links. To open hidden documents by a link, enable `mxlocdoc.hidden_access`.
 
 ### Fallback without a manifest
 

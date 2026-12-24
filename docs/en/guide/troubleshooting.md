@@ -14,9 +14,14 @@ Check `mxlocdoc.docs_path`. Prefer a portable path:
 
 The final resolved folder must exist and be readable by PHP.
 
+## The section is missing or reports no permission
+
+The manager needs the `mxlocdoc_view` permission, see "Settings". After granting it, log
+out and log in again.
+
 ## Images are not visible
 
-Check that the image path is relative to the current Markdown file and that the extension is listed in `mxlocdoc.allowed_asset_extensions`.
+Check that the image path is relative to the current Markdown file and that the extension is listed in `mxlocdoc.allowed_asset_extensions`. If an image could not be loaded, a message is shown in its place. Scripts and links to external files are removed from SVG images; a file that is not a valid SVG is not shown.
 
 ## Search does not update
 
