@@ -11,7 +11,7 @@ $_lang['area_mxlocdoc:search'] = 'Поиск';
 $_lang['area_mxlocdoc:cache'] = 'Кеш';
 
 $_lang['setting_mxlocdoc.docs_path'] = 'Путь к документации';
-$_lang['setting_mxlocdoc.docs_path_desc'] = 'Путь к локальной папке с Markdown-документацией относительно MODX core. Можно использовать placeholder [[+corePath]], например [[+corePath]]components/mxlocdoc/docs/. Публичным URL не является.';
+$_lang['setting_mxlocdoc.docs_path_desc'] = 'Папка с Markdown-документацией относительно MODX core. Можно использовать placeholder [[+corePath]]. При установке пакет создаёт папку [[+corePath]]mxlocdoc/…/docs/, обновление и удаление пакета её не трогают. Корень сайта, core и служебные папки не принимаются.';
 
 $_lang['setting_mxlocdoc.languages'] = 'Языки документации';
 $_lang['setting_mxlocdoc.languages_desc'] = 'Список кодов языков через запятую (например en,ru). Пакет включает мультиязычный режим и ищет подпапки с этими кодами внутри папки документации. Пусто — мультиязычность выключена, документация читается из корня как есть.';
@@ -29,7 +29,19 @@ $_lang['setting_mxlocdoc.cache_ttl'] = 'TTL кеша';
 $_lang['setting_mxlocdoc.cache_ttl_desc'] = 'Время жизни кеша навигации и поиска в секундах. 0 отключает TTL-кеширование.';
 
 $_lang['setting_mxlocdoc.max_file_size'] = 'Максимальный размер файла';
-$_lang['setting_mxlocdoc.max_file_size_desc'] = 'Максимальный размер читаемого Markdown-файла или ассета в байтах.';
+$_lang['setting_mxlocdoc.max_file_size_desc'] = 'Максимальный размер читаемого Markdown-файла или ассета в байтах. 0 и неверное значение — 1048576.';
 
 $_lang['setting_mxlocdoc.allowed_asset_extensions'] = 'Разрешенные расширения ассетов';
-$_lang['setting_mxlocdoc.allowed_asset_extensions_desc'] = 'Список расширений файлов, которые можно отдавать из Markdown через connector, через запятую.';
+$_lang['setting_mxlocdoc.allowed_asset_extensions_desc'] = 'Список расширений файлов, которые можно отдавать из Markdown через connector, через запятую. Настройка только сужает список: jpg, jpeg, png, gif, webp, svg, pdf.';
+
+$_lang['setting_mxlocdoc.max_depth'] = 'Глубина папок';
+$_lang['setting_mxlocdoc.max_depth_desc'] = 'Сколько уровней вложенных папок просматривать. 0 и неверное значение — 10.';
+
+$_lang['setting_mxlocdoc.max_files'] = 'Число файлов';
+$_lang['setting_mxlocdoc.max_files_desc'] = 'Сколько файлов и пунктов меню обрабатывать за один запрос. 0 и неверное значение — 5000.';
+
+$_lang['setting_mxlocdoc.max_nesting'] = 'Вложенность разметки';
+$_lang['setting_mxlocdoc.max_nesting_desc'] = 'Сколько уровней вложенных цитат и списков разбирать в документе. Более глубокие показываются текстом. 0 и неверное значение — 20.';
+
+$_lang['setting_mxlocdoc.hidden_access'] = 'Открывать скрытые документы по ссылке';
+$_lang['setting_mxlocdoc.hidden_access_desc'] = 'Нет — документ с hidden: true закрыт и по прямой ссылке. Да — он только убран из меню и поиска.';

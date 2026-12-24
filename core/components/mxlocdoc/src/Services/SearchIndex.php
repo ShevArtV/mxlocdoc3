@@ -11,6 +11,9 @@ use MxLocDoc\MxLocDoc;
  */
 class SearchIndex
 {
+    /** Total size of the texts kept in the index, bytes. */
+    const MAX_INDEX_SIZE = 20971520;
+
     /** @var modX */
     protected $modx;
 
@@ -66,7 +69,7 @@ class SearchIndex
 
         usort($items, array($this, 'compareResults'));
         $total = count($items);
-        $items = array_slice($items, 0, $limit);
+        $items = $this->dropClosed($items, $limit, $total);
 
         return array(
             'success' => true,
@@ -74,7 +77,29 @@ class SearchIndex
             'items' => $items,
             'total' => $total,
             'cached' => !empty($documents['cached']),
+            'warnings' => isset($documents['warnings']) ? $documents['warnings'] : array(),
         );
+    }
+
+    /**
+     * The index may be older than the file: what is hidden or deleted now is not shown.
+     */
+    protected function dropClosed(array $items, $limit, &$total)
+    {
+        $result = array();
+        foreach ($items as $item) {
+            if (count($result) >= $limit) {
+                break;
+            }
+            $metadata = $this->documentRepository->getMetadata($item['path']);
+            if (empty($metadata['success']) || $metadata['hidden']) {
+                $total--;
+                continue;
+            }
+            $result[] = $item;
+        }
+
+        return $result;
     }
 
     protected function getIndexedDocuments()
@@ -113,9 +138,21 @@ class SearchIndex
         }
 
         $items = array();
+        $size = 0;
         foreach ($documents['items'] as $metadata) {
             if (!empty($metadata['hidden'])) {
                 continue;
+            }
+
+            $size += $metadata['size'];
+            if ($size > self::MAX_INDEX_SIZE) {
+                $documents['warnings'][] = array(
+                    'type' => 'search',
+                    'path' => $metadata['path'],
+                    'code' => 'max_index_size',
+                    'message' => $this->modx->lexicon('mxlocdoc_warning_max_index_size'),
+                );
+                break;
             }
 
             $document = $this->documentRepository->get($metadata['path']);
@@ -130,6 +167,7 @@ class SearchIndex
         return array(
             'success' => true,
             'items' => $items,
+            'warnings' => $documents['warnings'],
             'cached' => false,
             'language' => $this->mxlocdoc->config['language'],
         );
@@ -142,7 +180,7 @@ class SearchIndex
             return '';
         }
 
-        return $this->getCacheDirectory() . 'search-' . md5($root['path'] . '|' . $this->mxlocdoc->config['language']) . '.cache.php';
+        return $this->getCacheDirectory() . 'search-' . md5(MxLocDoc::VERSION . '|' . $root['path'] . '|' . $this->mxlocdoc->config['language']) . '.cache.php';
     }
 
     protected function getCacheDirectory()
@@ -154,7 +192,7 @@ class SearchIndex
     {
         $directory = dirname($cacheFile);
         if (!is_dir($directory)) {
-            @mkdir($directory, 0777, true);
+            @mkdir($directory, 0755, true);
         }
         if (!is_dir($directory) || !is_writable($directory)) {
             return;

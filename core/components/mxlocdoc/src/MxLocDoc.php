@@ -4,18 +4,26 @@ namespace MxLocDoc;
 use MODX\Revolution\modX;
 use MxLocDoc\Services\AssetRepository;
 use MxLocDoc\Services\DocumentRepository;
+use MxLocDoc\Services\DocumentWalker;
 use MxLocDoc\Services\MarkdownRenderer;
 use MxLocDoc\Services\NavigationBuilder;
 use MxLocDoc\Services\PathResolver;
+use MxLocDoc\Services\RootGuard;
 use MxLocDoc\Services\SearchIndex;
+use MxLocDoc\Services\SvgSanitizer;
 
 /**
  * mxLocDoc service shell.
  *
  * @package mxlocdoc
  */
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
 class MxLocDoc
 {
+    const VERSION = '2.1.0-pl';
+
     /** @var modX */
     public $modx;
 
@@ -39,6 +47,9 @@ class MxLocDoc
 
     /** @var SearchIndex */
     protected $searchIndex;
+
+    /** @var DocumentWalker */
+    protected $documentWalker;
 
     public function __construct(modX &$modx, array $config = array())
     {
@@ -68,18 +79,22 @@ class MxLocDoc
             'assets_url' => $assetsUrl,
             'assets_path' => $assetsPath,
             'connector_url' => $assetsUrl . 'connector.php',
-            'docs_path' => $this->getOption('docs_path', '[[+corePath]]components/mxlocdoc/docs/'),
+            'docs_path' => $this->getOption('docs_path', ''),
             'language' => $this->normalizeLanguage(isset($config['language']) ? $config['language'] : $this->modx->getOption('manager_language', null, $this->modx->getOption('cultureKey', null, 'en'))),
             'languages' => $this->getListOption('languages', array('en', 'ru')),
             'default_file' => $this->getOption('default_file', 'README.md'),
             'nav_file' => $this->getOption('nav_file', '_sidebar.json'),
             'search_enabled' => $this->getBooleanOption('search_enabled', true),
             'cache_ttl' => $this->getIntegerOption('cache_ttl', 300),
-            'max_file_size' => $this->getIntegerOption('max_file_size', 1048576),
+            'max_file_size' => $this->getLimitOption('max_file_size', 1048576),
             'allowed_asset_extensions' => $this->getListOption(
                 'allowed_asset_extensions',
                 array('jpg', 'jpeg', 'png', 'gif', 'webp', 'svg')
             ),
+            'max_depth' => $this->getLimitOption('max_depth', 10),
+            'max_files' => $this->getLimitOption('max_files', 5000),
+            'max_nesting' => $this->getLimitOption('max_nesting', 20),
+            'hidden_access' => $this->getBooleanOption('hidden_access', false),
         ), $config);
 
         if ($this->modx->lexicon) {
@@ -100,12 +115,44 @@ class MxLocDoc
     }
 
     /**
+     * @return RootGuard
+     */
+    public function getRootGuard()
+    {
+        return new RootGuard($this->modx);
+    }
+
+    /**
+     * @return SvgSanitizer
+     */
+    public function getSvgSanitizer()
+    {
+        return new SvgSanitizer();
+    }
+
+    /**
+     * @return DocumentWalker
+     */
+    public function getDocumentWalker()
+    {
+        if (!$this->documentWalker) {
+            $this->documentWalker = new DocumentWalker(
+                $this->modx,
+                $this->config['max_depth'],
+                $this->config['max_files']
+            );
+        }
+
+        return $this->documentWalker;
+    }
+
+    /**
      * @return DocumentRepository
      */
     public function getDocumentRepository()
     {
         if (!$this->documentRepository) {
-            $this->documentRepository = new DocumentRepository($this->modx, $this->getPathResolver());
+            $this->documentRepository = new DocumentRepository($this->modx, $this, $this->getPathResolver());
         }
 
         return $this->documentRepository;
@@ -236,6 +283,19 @@ class MxLocDoc
     {
         $value = $this->getOption($key, $default);
         return is_numeric($value) ? (int)$value : (int)$default;
+    }
+
+    /**
+     * A limit cannot be switched off: zero and garbage mean the default value.
+     *
+     * @param string $key
+     * @param int $default
+     * @return int
+     */
+    public function getLimitOption($key, $default)
+    {
+        $value = $this->getIntegerOption($key, $default);
+        return $value > 0 ? $value : (int)$default;
     }
 
     /**

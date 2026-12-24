@@ -341,6 +341,7 @@ Ext.onReady(function () {
             initialPath = findDocumentPath(requestedPath) || firstDocument(items);
             ui.nav.innerHTML = '';
             ui.nav.appendChild(renderNavigation(items, 0, ''));
+            renderNavigationWarnings(object.warnings || []);
 
             if (!items.length) {
                 setState(text('documents_empty', 'No documents found.'), 'empty');
@@ -391,35 +392,54 @@ Ext.onReady(function () {
     function renderDocument(documentData) {
         renderBreadcrumbs(documentData.path || state.activePath);
         ui.article.innerHTML = documentData.html || '';
-        authorizeAssetUrls();
+        loadImages();
         wireArticleLinks();
         prepareHeadings();
         renderWarnings(documentData.warnings || []);
     }
 
-    function authorizeAssetUrls() {
-        var auth = window.MODx && MODx.siteId ? MODx.siteId : '';
-        if (!auth) {
-            return;
-        }
-
+    /**
+     * Images are requested with the manager token in a header, so it never gets into an address.
+     */
+    function loadImages() {
         var images = ui.article.querySelectorAll('img[data-mxlocdoc-asset-path]');
-        Array.prototype.forEach.call(images, function (image) {
-            var src = image.getAttribute('src') || '';
-            if (src.indexOf('HTTP_MODAUTH=') !== -1) {
-                if (!state.language || src.indexOf('language=') !== -1) {
-                    return;
-                }
-            }
+        Array.prototype.forEach.call(images, loadImage);
+    }
 
-            if (src.indexOf('HTTP_MODAUTH=') === -1) {
-                src += (src.indexOf('?') === -1 ? '?' : '&') + 'HTTP_MODAUTH=' + encodeURIComponent(auth);
+    function loadImage(image) {
+        var xhr = new XMLHttpRequest();
+        var query = {action: 'mgr/asset/get', path: image.getAttribute('data-mxlocdoc-asset-path')};
+
+        if (state.language) {
+            query.language = state.language;
+        }
+        xhr.open('GET', MxLocDoc.config.connector_url + '?' + buildQuery(query), true);
+        xhr.responseType = 'blob';
+        if (window.MODx && MODx.siteId) {
+            xhr.setRequestHeader('modAuth', MODx.siteId);
+        }
+        xhr.onload = function () {
+            var reader;
+
+            if (xhr.status !== 200 || !xhr.response || xhr.response.type.indexOf('image/') !== 0) {
+                markImageFailed(image);
+                return;
             }
-            if (state.language && src.indexOf('language=') === -1) {
-                src += (src.indexOf('?') === -1 ? '?' : '&') + 'language=' + encodeURIComponent(state.language);
-            }
-            image.setAttribute('src', src);
-        });
+            reader = new FileReader();
+            reader.onload = function () {
+                image.setAttribute('src', reader.result);
+            };
+            reader.readAsDataURL(xhr.response);
+        };
+        xhr.onerror = function () {
+            markImageFailed(image);
+        };
+        xhr.send();
+    }
+
+    function markImageFailed(image) {
+        image.setAttribute('title', text('image_error', 'Could not load the image.'));
+        image.setAttribute('alt', image.getAttribute('alt') || text('image_error', 'Could not load the image.'));
     }
 
     function renderBreadcrumbs(path) {
@@ -643,16 +663,26 @@ Ext.onReady(function () {
     }
 
     function renderWarnings(warnings) {
+        ui.warnings.innerHTML = warningsHtml(warnings);
+    }
+
+    function renderNavigationWarnings(warnings) {
+        var block;
+
         if (!warnings.length) {
-            ui.warnings.innerHTML = '';
             return;
         }
+        block = document.createElement('div');
+        block.className = 'mxlocdoc-warnings';
+        block.innerHTML = warningsHtml(warnings);
+        ui.nav.insertBefore(block, ui.nav.firstChild);
+    }
 
-        ui.warnings.innerHTML = warnings.map(function (warning) {
+    function warningsHtml(warnings) {
+        return warnings.map(function (warning) {
             return '<div class="mxlocdoc-warning">' +
-                '<strong>' + escapeHtml(warning.type || 'warning') + '</strong>: ' +
-                escapeHtml(warning.path || '') +
-                (warning.code ? ' (' + escapeHtml(warning.code) + ')' : '') +
+                (warning.path ? '<strong>' + escapeHtml(warning.path) + '</strong>: ' : '') +
+                escapeHtml(warning.message || warning.code || '') +
                 '</div>';
         }).join('');
     }

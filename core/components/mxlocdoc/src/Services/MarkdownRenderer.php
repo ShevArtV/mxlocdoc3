@@ -20,7 +20,7 @@ class MarkdownRenderer
     /** @var AssetRepository */
     protected $assetRepository;
 
-    /** @var \Parsedown */
+    /** @var ParsedownLimited */
     protected $parser;
 
     public function __construct(modX &$modx, MxLocDoc $mxlocdoc, AssetRepository $assetRepository)
@@ -33,12 +33,16 @@ class MarkdownRenderer
     public function render(array $document)
     {
         $parser = $this->getParser();
-        if (!$parser) {
-            return $this->failure('renderer_unavailable', $this->modx->lexicon('mxlocdoc_error_renderer_unavailable'));
-        }
-
         $html = $parser->text($this->stripFrontMatter($document['content']));
         $rewrite = $this->rewriteReferences($html, $document['path']);
+        if ($parser->isLimitReached()) {
+            $rewrite['warnings'][] = $this->warning(
+                'document',
+                $document['path'],
+                'max_nesting',
+                $this->modx->lexicon('mxlocdoc_warning_max_nesting', array('limit' => $this->mxlocdoc->config['max_nesting']))
+            );
+        }
 
         return array(
             'success' => true,
@@ -55,10 +59,9 @@ class MarkdownRenderer
             return $this->parser;
         }
 
-        $this->parser = new \Parsedown();
-        if (method_exists($this->parser, 'setSafeMode')) {
-            $this->parser->setSafeMode(true);
-        }
+        $this->parser = new ParsedownLimited();
+        $this->parser->setSafeMode(true);
+        $this->parser->setMaxNesting($this->mxlocdoc->config['max_nesting']);
 
         return $this->parser;
     }
@@ -129,7 +132,7 @@ class MarkdownRenderer
         $path = $this->resolveRelativePath($documentPath, $reference['path']);
         if ($path === '') {
             $this->markBrokenAsset($image, 'path_invalid');
-            $result['warnings'][] = array('type' => 'asset', 'path' => $src, 'code' => 'path_invalid');
+            $result['warnings'][] = $this->warning('asset', $src, 'path_invalid', $this->modx->lexicon('mxlocdoc_error_path_invalid'));
             return;
         }
 
@@ -137,12 +140,13 @@ class MarkdownRenderer
         if (empty($asset['success'])) {
             $this->markBrokenAsset($image, $asset['code']);
             $result['assets'][] = array('path' => $path, 'success' => false, 'code' => $asset['code']);
-            $result['warnings'][] = array('type' => 'asset', 'path' => $path, 'code' => $asset['code']);
+            $result['warnings'][] = $this->warning('asset', $path, $asset['code'], $asset['message']);
             $this->modx->log(modX::LOG_LEVEL_WARN, '[mxLocDoc] Asset reference failed: ' . $path . ' (' . $asset['code'] . ')');
             return;
         }
 
-        $image->setAttribute('src', $this->buildAssetUrl($path));
+        // The viewer requests the file itself: a manager token must not get into an address.
+        $image->removeAttribute('src');
         $image->setAttribute('data-mxlocdoc-asset-path', $path);
         $result['assets'][] = array('path' => $path, 'success' => true);
     }
@@ -161,7 +165,7 @@ class MarkdownRenderer
 
         $path = $this->resolveRelativePath($documentPath, $reference['path']);
         if ($path === '') {
-            $result['warnings'][] = array('type' => 'link', 'path' => $href, 'code' => 'path_invalid');
+            $result['warnings'][] = $this->warning('link', $href, 'path_invalid', $this->modx->lexicon('mxlocdoc_error_path_invalid'));
             return;
         }
 
@@ -172,22 +176,6 @@ class MarkdownRenderer
         }
 
         $result['links'][] = array('path' => $path, 'anchor' => ltrim($reference['fragment'], '#'));
-    }
-
-    protected function buildAssetUrl($path)
-    {
-        $url = $this->mxlocdoc->config['connector_url']
-            . '?action=mgr/asset/get&path=' . rawurlencode($path);
-        $auth = isset($_REQUEST['HTTP_MODAUTH']) ? trim((string)$_REQUEST['HTTP_MODAUTH']) : '';
-
-        if ($auth !== '') {
-            $url .= '&HTTP_MODAUTH=' . rawurlencode($auth);
-        }
-        if (!empty($this->mxlocdoc->config['language'])) {
-            $url .= '&language=' . rawurlencode($this->mxlocdoc->config['language']);
-        }
-
-        return $url;
     }
 
     protected function splitReference($reference)
@@ -260,6 +248,11 @@ class MarkdownRenderer
         return implode('/', $segments);
     }
 
+    protected function warning($type, $path, $code, $message)
+    {
+        return array('type' => $type, 'path' => $path, 'code' => $code, 'message' => $message);
+    }
+
     protected function markBrokenAsset(\DOMElement $image, $code)
     {
         $class = trim($image->getAttribute('class') . ' mxlocdoc-asset-missing');
@@ -275,14 +268,5 @@ class MarkdownRenderer
         }
 
         return $html;
-    }
-
-    protected function failure($code, $message)
-    {
-        return array(
-            'success' => false,
-            'code' => $code,
-            'message' => $message,
-        );
     }
 }

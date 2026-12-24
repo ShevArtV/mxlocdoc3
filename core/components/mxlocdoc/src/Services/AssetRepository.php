@@ -20,6 +20,7 @@ class AssetRepository
     /** @var PathResolver */
     protected $pathResolver;
 
+    /** The setting may only narrow this list: nothing else is ever served. */
     protected $mimeTypes = array(
         'jpg' => 'image/jpeg',
         'jpeg' => 'image/jpeg',
@@ -54,25 +55,33 @@ class AssetRepository
             return $sizeCheck;
         }
 
-        return array(
+        $asset = array(
             'success' => true,
             'path' => $resolved['path'],
             'relative_path' => $resolved['relative_path'],
             'name' => basename($resolved['path']),
             'extension' => $extension,
-            'mime' => $this->getMimeType($extension),
+            'mime' => $this->mimeTypes[$extension],
             'size' => filesize($resolved['path']),
         );
+        if ($extension !== 'svg') {
+            return $asset;
+        }
+
+        $content = $this->mxlocdoc->getSvgSanitizer()->clean(@file_get_contents($resolved['path']));
+        if ($content === false) {
+            return $this->failure('svg_invalid', $this->modx->lexicon('mxlocdoc_error_svg_invalid'));
+        }
+        $asset['content'] = $content;
+        $asset['size'] = strlen($content);
+
+        return $asset;
     }
 
     protected function isAllowedExtension($extension)
     {
-        return in_array($extension, $this->mxlocdoc->config['allowed_asset_extensions'], true);
-    }
-
-    protected function getMimeType($extension)
-    {
-        return isset($this->mimeTypes[$extension]) ? $this->mimeTypes[$extension] : 'application/octet-stream';
+        return isset($this->mimeTypes[$extension])
+            && in_array($extension, $this->mxlocdoc->config['allowed_asset_extensions'], true);
     }
 
     protected function failure($code, $message)

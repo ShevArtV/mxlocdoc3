@@ -4,6 +4,10 @@
  *
  * @package mxlocdoc
  */
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
+
 class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerController
 {
     /** @var \MxLocDoc\MxLocDoc */
@@ -13,7 +17,7 @@ class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerCon
     {
         $this->mxlocdoc = $this->modx->services->has('mxlocdoc')
             ? $this->modx->services->get('mxlocdoc')
-            : new \MxLocDoc\MxLocDoc($this->modx);
+            : null;
 
         parent::initialize();
     }
@@ -25,7 +29,8 @@ class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerCon
 
     public function checkPermissions()
     {
-        return true;
+        // Without the service the page opens and explains what is wrong.
+        return !$this->modx->services->has('mxlocdoc') || \MxLocDoc\Access::check($this->modx);
     }
 
     public function getPageTitle()
@@ -36,6 +41,7 @@ class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerCon
     public function loadCustomCssJs()
     {
         if (!$this->mxlocdoc) {
+            $this->failure($this->modx->lexicon('mxlocdoc_error_service_unavailable'));
             return;
         }
 
@@ -80,6 +86,7 @@ class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerCon
                     'document_error' => $this->modx->lexicon('mxlocdoc_document_error'),
                     'documents_empty' => $this->modx->lexicon('mxlocdoc_documents_empty'),
                     'documentation' => $this->modx->lexicon('mxlocdoc_documentation'),
+                    'image_error' => $this->modx->lexicon('mxlocdoc_image_error'),
                     'invalid_json' => $this->modx->lexicon('mxlocdoc_invalid_json'),
                 ),
             )) . ';
@@ -88,6 +95,6 @@ class mxLocDocIndexManagerController extends \MODX\Revolution\modExtraManagerCon
 
     public function getTemplateFile()
     {
-        return $this->mxlocdoc->config['templates_path'] . 'home.tpl';
+        return $this->mxlocdoc ? $this->mxlocdoc->config['templates_path'] . 'home.tpl' : '';
     }
 }

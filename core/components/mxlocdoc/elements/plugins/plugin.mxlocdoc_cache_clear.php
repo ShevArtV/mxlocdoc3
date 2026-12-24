@@ -6,7 +6,7 @@
  *
  * @package mxlocdoc
  */
-if (!$modx instanceof \MODX\Revolution\modX || !$modx->event || $modx->event->name !== 'OnBeforeCacheUpdate') {
+if (!isset($modx) || !$modx instanceof \MODX\Revolution\modX || !$modx->event || $modx->event->name !== 'OnBeforeCacheUpdate') {
     return;
 }
 

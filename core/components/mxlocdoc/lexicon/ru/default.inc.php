@@ -37,6 +37,17 @@ $_lang['mxlocdoc_error_file_too_large'] = 'Файл превышает допу�
 $_lang['mxlocdoc_error_document_extension'] = 'Разрешено читать только Markdown-файлы.';
 $_lang['mxlocdoc_error_asset_extension'] = 'Расширение ассета не разрешено настройками mxLocDoc.';
 $_lang['mxlocdoc_error_navigation_manifest_invalid'] = 'Manifest навигации содержит некорректный JSON.';
-$_lang['mxlocdoc_error_navigation_manifest_path'] = 'Manifest навигации ссылается на недоступный Markdown-файл.';
-$_lang['mxlocdoc_error_renderer_unavailable'] = 'Markdown renderer недоступен.';
 $_lang['mxlocdoc_error_search_disabled'] = 'Поиск отключён настройкой mxlocdoc.search_enabled.';
+$_lang['mxlocdoc_error_docs_path_forbidden'] = 'Настройка mxlocdoc.docs_path указывает на служебную папку или корень сайта. Выберите отдельную папку с документацией.';
+$_lang['mxlocdoc_error_document_hidden'] = 'Документ скрыт. Прямое открытие скрытых документов разрешает настройка mxlocdoc.hidden_access.';
+$_lang['mxlocdoc_error_svg_invalid'] = 'SVG-файл повреждён или содержит недопустимую разметку.';
+$_lang['mxlocdoc_image_error'] = 'Не удалось загрузить картинку.';
+
+$_lang['mxlocdoc_warning_encoding_invalid'] = 'Файл сохранён не в UTF-8, часть символов заменена. Пересохраните его в UTF-8.';
+$_lang['mxlocdoc_warning_file_name_encoding'] = 'Имя файла не в UTF-8, файл пропущен.';
+$_lang['mxlocdoc_warning_max_depth'] = 'Папки глубже [[+limit]] уровней не показаны (настройка mxlocdoc.max_depth).';
+$_lang['mxlocdoc_warning_max_files'] = 'Показаны не все документы: достигнут предел [[+limit]] (настройка mxlocdoc.max_files).';
+$_lang['mxlocdoc_warning_max_nesting'] = 'Вложенность цитат и списков больше [[+limit]] показана обычным текстом (настройка mxlocdoc.max_nesting).';
+$_lang['mxlocdoc_warning_max_index_size'] = 'Поиск охватывает не все документы: превышен общий объём текста для поиска.';
+$_lang['mxlocdoc_warning_manifest_path_invalid'] = 'Пункт меню ссылается на недоступный документ и показан без ссылки или пропущен.';
+

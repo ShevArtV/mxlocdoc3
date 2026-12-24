@@ -1,4 +1,5 @@
 <?php
+namespace MxLocDoc\Services;
 
 #
 #
@@ -9,7 +10,10 @@
 # http://erusev.com
 #
 # For the full license information, view the LICENSE file that was distributed
-# with this source code.
+# with this source code (Parsedown.LICENSE.txt).
+#
+# Bundled with mxLocDoc in its own namespace, so that a Parsedown copy loaded
+# by another component cannot replace it. The code itself is unchanged.
 #
 #
 

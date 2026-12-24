@@ -1,8 +1,11 @@
 <?php
 namespace MxLocDoc\Processors;
 
-use MODX\Revolution\Processors\Processor;
-use MxLocDoc\MxLocDoc;
+use MxLocDoc\Processor;
+
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
 
 /**
  * Stream a protected documentation asset.
@@ -12,38 +15,25 @@ use MxLocDoc\MxLocDoc;
  */
 class AssetGet extends Processor
 {
-    /** @var MxLocDoc */
-    protected $mxlocdoc;
-
-    public $languageTopics = array('mxlocdoc:default');
-
-    public function initialize()
-    {
-        $this->mxlocdoc = $this->modx->services->has('mxlocdoc')
-            ? $this->modx->services->get('mxlocdoc')
-            : new MxLocDoc($this->modx);
-
-        if (!$this->mxlocdoc) {
-            return $this->modx->lexicon('mxlocdoc_error_service_unavailable');
-        }
-        $this->mxlocdoc->setLanguage($this->getProperty('language', ''));
-
-        return parent::initialize();
-    }
-
     public function process()
     {
         $result = $this->mxlocdoc->getAssetRepository()->get($this->getProperty('path', ''));
         if (empty($result['success'])) {
-            return $this->failure($result['message'], array('code' => $result['code']));
+            return $this->respond($result);
         }
 
         @session_write_close();
         header('Content-Type: ' . $result['mime']);
         header('Content-Length: ' . $result['size']);
-        header('Content-Disposition: inline; filename="' . str_replace('"', '', $result['name']) . '"');
+        header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($result['name']));
         header('X-Content-Type-Options: nosniff');
-        readfile($result['path']);
+        if (isset($result['content'])) {
+            // SVG is a document: even the cleaned one is opened without scripts and page origin.
+            header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
+            echo $result['content'];
+        } else {
+            readfile($result['path']);
+        }
         exit;
     }
 }

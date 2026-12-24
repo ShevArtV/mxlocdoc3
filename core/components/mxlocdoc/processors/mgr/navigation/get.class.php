@@ -1,8 +1,11 @@
 <?php
 namespace MxLocDoc\Processors;
 
-use MODX\Revolution\Processors\Processor;
-use MxLocDoc\MxLocDoc;
+use MxLocDoc\Processor;
+
+if (!defined('MODX_CORE_PATH')) {
+    exit;
+}
 
 /**
  * Get documentation navigation.
@@ -12,30 +15,11 @@ use MxLocDoc\MxLocDoc;
  */
 class NavigationGet extends Processor
 {
-    /** @var MxLocDoc */
-    protected $mxlocdoc;
-
-    public $languageTopics = array('mxlocdoc:default');
-
-    public function initialize()
-    {
-        $this->mxlocdoc = $this->modx->services->has('mxlocdoc')
-            ? $this->modx->services->get('mxlocdoc')
-            : new MxLocDoc($this->modx);
-
-        if (!$this->mxlocdoc) {
-            return $this->modx->lexicon('mxlocdoc_error_service_unavailable');
-        }
-        $this->mxlocdoc->setLanguage($this->getProperty('language', ''));
-
-        return parent::initialize();
-    }
-
     public function process()
     {
         $result = $this->mxlocdoc->getNavigationBuilder()->build();
         if (empty($result['success'])) {
-            return $this->failure($result['message'], array('code' => $result['code']));
+            return $this->respond($result);
         }
 
         $languageContext = $this->mxlocdoc->getPathResolver()->getLanguageContext();
@@ -45,7 +29,7 @@ class NavigationGet extends Processor
             $result['is_multilingual'] = $languageContext['is_multilingual'];
         }
 
-        return $this->success('', $result);
+        return $this->respond($result);
     }
 }
 

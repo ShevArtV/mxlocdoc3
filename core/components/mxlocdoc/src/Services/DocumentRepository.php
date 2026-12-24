@@ -14,18 +14,96 @@ class DocumentRepository
     /** @var modX */
     protected $modx;
 
+    /** @var MxLocDoc */
+    protected $mxlocdoc;
+
     /** @var PathResolver */
     protected $pathResolver;
 
+    /** Front matter is looked for in the beginning of the file only. */
+    const HEAD_SIZE = 16384;
+
     protected $allowedExtensions = array('md', 'markdown');
 
-    public function __construct(modX &$modx, PathResolver $pathResolver)
+    public function __construct(modX &$modx, MxLocDoc $mxlocdoc, PathResolver $pathResolver)
     {
         $this->modx =& $modx;
+        $this->mxlocdoc = $mxlocdoc;
         $this->pathResolver = $pathResolver;
     }
 
+    /**
+     * Full document. A document hidden by front matter is closed for direct links too,
+     * unless mxlocdoc.hidden_access allows them.
+     */
     public function get($path)
+    {
+        $document = $this->read($path);
+        if (!$document['success']) {
+            return $document;
+        }
+
+        $meta = $this->describe($document);
+        if ($meta['hidden'] && empty($this->mxlocdoc->config['hidden_access'])) {
+            return $this->failure('document_hidden', $this->modx->lexicon('mxlocdoc_error_document_hidden'));
+        }
+
+        $document['title'] = $meta['title'];
+        $document['warnings'] = array();
+        if (!Text::isValid($document['content'])) {
+            $document['content'] = Text::clean($document['content']);
+            $document['warnings'][] = array(
+                'type' => 'document',
+                'path' => $document['path'],
+                'code' => 'encoding_invalid',
+                'message' => $this->modx->lexicon('mxlocdoc_warning_encoding_invalid'),
+            );
+        }
+
+        return $document;
+    }
+
+    public function getMetadata($path)
+    {
+        $document = $this->read($path, self::HEAD_SIZE);
+        if (!$document['success']) {
+            return $document;
+        }
+
+        $meta = $this->describe($document);
+        unset($document['content']);
+
+        return array_merge($document, $meta);
+    }
+
+    /**
+     * @return array items (metadata of every readable document) and warnings
+     */
+    public function listAll()
+    {
+        $root = $this->pathResolver->resolveDirectory('');
+        if (!$root['success']) {
+            return $root;
+        }
+
+        $found = $this->mxlocdoc->getDocumentWalker()->walk($root['path']);
+
+        $items = array();
+        foreach ($found['paths'] as $path) {
+            $metadata = $this->getMetadata($path);
+            if (!empty($metadata['success'])) {
+                $items[] = $metadata;
+            }
+        }
+
+        return array(
+            'success' => true,
+            'items' => $items,
+            'warnings' => $found['warnings'],
+        );
+    }
+
+    protected function read($path, $length = 0)
     {
         $resolved = $this->pathResolver->resolveFile($path);
         if (!$resolved['success']) {
@@ -42,7 +120,9 @@ class DocumentRepository
             return $sizeCheck;
         }
 
-        $content = file_get_contents($resolved['path']);
+        $content = $length > 0
+            ? @file_get_contents($resolved['path'], false, null, 0, $length)
+            : @file_get_contents($resolved['path']);
         if ($content === false) {
             return $this->failure('file_not_readable', $this->modx->lexicon('mxlocdoc_error_file_not_readable'));
         }
@@ -57,92 +137,17 @@ class DocumentRepository
         );
     }
 
-    public function exists($path)
+    protected function describe(array $document)
     {
-        $resolved = $this->pathResolver->resolveFile($path);
-        if (!$resolved['success']) {
-            return false;
-        }
-
-        $extension = $this->pathResolver->normalizeExtension($resolved['path']);
-        return in_array($extension, $this->allowedExtensions, true);
-    }
-
-    public function getMetadata($path)
-    {
-        $document = $this->get($path);
-        if (!$document['success']) {
-            return $document;
-        }
-
         $frontMatter = $this->parseFrontMatter($document['content']);
 
         return array(
-            'success' => true,
-            'path' => $document['path'],
-            'name' => $document['name'],
-            'extension' => $document['extension'],
-            'size' => $document['size'],
-            'title' => isset($frontMatter['title']) ? $frontMatter['title'] : $this->titleFromPath($document['path']),
+            'title' => isset($frontMatter['title'])
+                ? Text::clean($frontMatter['title'])
+                : $this->titleFromPath($document['path']),
             'order' => isset($frontMatter['order']) ? (int)$frontMatter['order'] : 0,
             'hidden' => !empty($frontMatter['hidden']),
         );
-    }
-
-    public function listAll()
-    {
-        $root = $this->pathResolver->resolveDirectory('');
-        if (!$root['success']) {
-            return $root;
-        }
-
-        $paths = array();
-        $this->collectMarkdownFiles($root['path'], $root['path'], $paths);
-        sort($paths, SORT_NATURAL | SORT_FLAG_CASE);
-
-        $items = array();
-        foreach ($paths as $path) {
-            $metadata = $this->getMetadata($path);
-            if (!empty($metadata['success'])) {
-                $items[] = $metadata;
-            }
-        }
-
-        return array(
-            'success' => true,
-            'items' => $items,
-        );
-    }
-
-    protected function collectMarkdownFiles($directory, $root, array &$paths)
-    {
-        $entries = scandir($directory);
-        if ($entries === false) {
-            return;
-        }
-
-        foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..') {
-                continue;
-            }
-
-            $path = $directory . DIRECTORY_SEPARATOR . $entry;
-            if (is_dir($path)) {
-                $this->collectMarkdownFiles($path, $root, $paths);
-                continue;
-            }
-
-            if (!is_file($path)) {
-                continue;
-            }
-
-            $extension = $this->pathResolver->normalizeExtension($path);
-            if (!in_array($extension, $this->allowedExtensions, true)) {
-                continue;
-            }
-
-            $paths[] = str_replace(DIRECTORY_SEPARATOR, '/', substr($path, strlen($root)));
-        }
     }
 
     protected function parseFrontMatter($content)
