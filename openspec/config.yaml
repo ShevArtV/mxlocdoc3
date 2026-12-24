@@ -1,0 +1,18 @@
+schema: spec-driven
+
+context: |
+  Language: ru
+  All artifacts must be written in ru.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  Проект: MODX-пакет mxLocDoc — просмотр Markdown-документации проекта в админке.
+  Этот репозиторий — линия MODX 3 (сборка modxapp).
+  Две линии с одинаковым поведением: MODX 2 (репозиторий mxlocdoc, версии 1.x) и MODX 3 (mxlocdoc3, версии 2.x).
+
+rules:
+  proposal:
+    - Явно перечислить, что НЕ входит в change
+  specs:
+    - Каждый сценарий проверяем тестом или воспроизводимой командой; WHEN — конкретное состояние и действие, THEN — наблюдаемый результат
+  tasks:
+    - Правка поведения вносится в обе линии
+    - Последние пункты — запись в changelog.txt, подъём версии, openspec archive перед мержем
