@@ -3,7 +3,8 @@
 return [
     'mxlocdoc.docs_path' => [
         'xtype' => 'textfield',
-        'value' => '[[+corePath]]components/mxlocdoc/docs/',
+        // The installer creates a separate folder and saves its path before this vehicle runs.
+        'value' => '',
         'area' => 'mxlocdoc:filesystem',
     ],
     'mxlocdoc.languages' => [
@@ -35,6 +36,26 @@ return [
         'xtype' => 'numberfield',
         'value' => '1048576',
         'area' => 'mxlocdoc:filesystem',
+    ],
+    'mxlocdoc.max_depth' => [
+        'xtype' => 'numberfield',
+        'value' => '10',
+        'area' => 'mxlocdoc:filesystem',
+    ],
+    'mxlocdoc.max_files' => [
+        'xtype' => 'numberfield',
+        'value' => '5000',
+        'area' => 'mxlocdoc:filesystem',
+    ],
+    'mxlocdoc.max_nesting' => [
+        'xtype' => 'numberfield',
+        'value' => '20',
+        'area' => 'mxlocdoc:filesystem',
+    ],
+    'mxlocdoc.hidden_access' => [
+        'xtype' => 'combo-boolean',
+        'value' => '0',
+        'area' => 'mxlocdoc:navigation',
     ],
     'mxlocdoc.allowed_asset_extensions' => [
         'xtype' => 'textfield',

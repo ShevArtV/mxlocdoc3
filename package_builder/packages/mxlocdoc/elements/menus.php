@@ -7,5 +7,6 @@ return [
         'parent' => 'components',
         'icon' => '<i class="icon icon-book"></i>',
         'menuindex' => 0,
+        'permissions' => 'mxlocdoc_view',
     ],
 ];
