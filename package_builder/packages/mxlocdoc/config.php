@@ -4,7 +4,7 @@ return [
     'name' => 'mxLocDoc',
     'name_lower' => 'mxlocdoc',
     'name_short' => 'mxlocdoc',
-    'version' => '2.1.0',
+    'version' => '2.1.1',
     'release' => 'pl',
     'php_version' => '8.1',
 

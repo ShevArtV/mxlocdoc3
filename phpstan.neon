@@ -1,0 +1,19 @@
+# Статический анализ пакета: composer install && composer analyse. Обязателен в каждой версии (pkg-check).
+parameters:
+    level: 5
+    phpVersion: 80100
+    paths:
+        - core/components/mxlocdoc
+        - assets/components/mxlocdoc
+        - package_builder/packages/mxlocdoc/resolvers
+    excludePaths:
+        analyse:
+            - core/components/mxlocdoc/src/Services/Parsedown.php
+    scanDirectories:
+        - vendor/modx/revolution/core/src
+        - vendor/xpdo/xpdo/src
+    bootstrapFiles:
+        - tests/phpstan/bootstrap.php
+    ignoreErrors:
+        # Пути ядра MODX известны только на установленном сайте.
+        - identifier: requireOnce.fileNotFound

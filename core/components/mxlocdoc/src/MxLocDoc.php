@@ -22,7 +22,7 @@ if (!defined('MODX_CORE_PATH')) {
 }
 class MxLocDoc
 {
-    const VERSION = '2.1.0-pl';
+    const VERSION = '2.1.1-pl';
 
     /** @var modX */
     public $modx;

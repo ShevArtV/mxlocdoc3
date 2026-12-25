@@ -51,7 +51,7 @@ class mxLocDocStorage
         $settings = $this->findSettings();
         $result = $this->moveDocuments($settings);
 
-        $system = $this->modx->getObject(self::CLASS_PREFIX . 'modSystemSetting', array('key' => self::SETTING));
+        $system = $this->systemSetting();
         $path = $system ? $this->expand($system->get('value')) : '';
         if ($path === '' || ($this->isPackagePath($path) && !is_dir($path))) {
             $result = $this->createDefault($system) && $result;
@@ -89,7 +89,7 @@ class mxLocDocStorage
             }
         }
 
-        $system = $this->modx->getObject(self::CLASS_PREFIX . 'modSystemSetting', array('key' => self::SETTING));
+        $system = $this->systemSetting();
         // A path to a kept folder stays: the next installation goes on with the same documents.
         if ($system && $this->isPackagePath($this->expand($system->get('value')))) {
             $system->remove();
@@ -264,11 +264,20 @@ class mxLocDocStorage
         return array_keys($folders);
     }
 
+    /**
+     * Read past the xPDO query cache: with "cache_db" on, a list and a single object requested by the same
+     * condition share one cache entry, and the object comes back broken.
+     */
+    protected function systemSetting()
+    {
+        return $this->modx->getObject(self::CLASS_PREFIX . 'modSystemSetting', array('key' => self::SETTING), false);
+    }
+
     protected function findSettings()
     {
         $settings = array();
         foreach (array('modSystemSetting', 'modContextSetting', 'modUserSetting', 'modUserGroupSetting') as $class) {
-            foreach ($this->modx->getCollection(self::CLASS_PREFIX . $class, array('key' => self::SETTING)) as $setting) {
+            foreach ($this->modx->getCollection(self::CLASS_PREFIX . $class, array('key' => self::SETTING), false) as $setting) {
                 $settings[] = $setting;
             }
         }
